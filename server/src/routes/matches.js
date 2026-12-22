@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { query } from '../db.js';
 import { toBall } from '../cricket/mapper.js';
+import * as sim from '../runner.js';
+import { requireAuth, requireRole } from '../auth.js';
 
 const r = Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -41,6 +43,18 @@ r.get('/:id/balls', wrap(async (req, res) => {
   if (!Number.isInteger(since) || since < 0) return res.status(400).json({ error: 'since must be a non-negative integer' });
   const { rows } = await query('select * from balls where match_id = $1 and seq > $2 order by seq asc limit 5000', [req.params.id, since]);
   res.json({ balls: rows.map(toBall) });
+}));
+
+// Admin only: start | stop | reset | speed (with speedMs).
+r.post('/:id/simulate', requireAuth, requireRole('admin'), wrap(async (req, res) => {
+  if (req.params.id !== 'demo') return res.status(404).json({ error: 'match_not_found' });
+  const { action = 'start', speedMs } = req.body ?? {};
+  if (action === 'start') sim.start();
+  else if (action === 'stop') sim.stop();
+  else if (action === 'reset') sim.reset();
+  else if (action === 'speed') sim.setSpeed(speedMs);
+  else return res.status(400).json({ error: 'invalid_action', message: 'action must be start, stop, reset or speed.' });
+  res.json({ ok: true, ...sim.status() });
 }));
 
 export default r;

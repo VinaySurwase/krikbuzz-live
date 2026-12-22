@@ -5,19 +5,25 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import matches from './routes/matches.js';
+import authRoutes from './routes/auth.js';
+import predictionRoutes from './routes/predictions.js';
 
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
-  app.use(helmet());
+  app.set('trust proxy', 1); // Render is behind a proxy; needed for the real client IP
+  app.use(helmet({
+    contentSecurityPolicy: { directives: { ...helmet.contentSecurityPolicy.getDefaultDirectives(), 'connect-src': ["'self'", 'ws:', 'wss:'] } },
+  }));
   app.use(cors());
   app.use(express.json({ limit: '10kb' }));
 
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
+  app.use('/api/auth', authRoutes);
   app.use('/api/matches', matches);
+  app.use('/api/matches', predictionRoutes);
   app.use('/api', (_req, res) => res.status(404).json({ error: 'not_found' }));
 
-  // Serve the built React app from the same origin (no CORS, one URL).
   const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../web/dist');
   if (fs.existsSync(dist)) {
     app.use(express.static(dist));
@@ -28,6 +34,7 @@ export function createApp() {
   }
 
   app.use((err, _req, res, _next) => {
+    if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'invalid_json', message: 'Request body is not valid JSON.' });
     console.error(err);
     res.status(500).json({ error: 'internal_error' });
   });
