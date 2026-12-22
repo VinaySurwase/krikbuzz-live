@@ -19,4 +19,8 @@ startScoring();
 if (config.simEnabled) sim.start();
 
 process.on('unhandledRejection', (e) => console.error('unhandledRejection', e));
-process.on('SIGTERM', () => { sim.stop(); server.close(() => process.exit(0)); });
+process.on('SIGTERM', async () => {
+  sim.stop();
+  await sim.release().catch(() => {});   // hand over immediately on deploy
+  server.close(() => process.exit(0));
+});

@@ -3,6 +3,7 @@ import { bus } from './bus.js';
 import { config } from './config.js';
 import { newGame, nextBall, mulberry32, templateLine } from './cricket/engine.js';
 import { toBall } from './cricket/mapper.js';
+import crypto from 'node:crypto';
 
 const MATCH_ID = 'demo';
 let seq = 0;
@@ -10,6 +11,30 @@ let sim = null;
 let running = false;
 let timer = null;
 let intervalMs = config.simIntervalMs;
+
+const ME = crypto.randomUUID();
+
+// Only the lease holder generates balls; renewed every tick, expires 10 s after the holder dies.
+async function lead() {
+  const { rowCount } = await query(
+    `insert into sim_lease (match_id, holder, expires_at) values ($1, $2, now() + interval '10 seconds')
+     on conflict (match_id) do update set holder = $2, expires_at = now() + interval '10 seconds'
+     where sim_lease.holder = $2 or sim_lease.expires_at < now()`,
+    [MATCH_ID, ME],
+  );
+  return rowCount === 1;
+}
+
+// Not the leader: copy balls another instance stored into our own state and hub.
+async function follow() {
+  const { rows } = await query('select * from balls where match_id = $1 and seq > $2 order by seq asc limit 100', [MATCH_ID, seq]);
+  for (const r of rows) {
+    seq = Number(r.seq); sim = r.sim;
+    bus.emit('ball', { ...toBall(r), sentAt: Date.now() });
+  }
+}
+
+export const release = () => query('delete from sim_lease where match_id = $1 and holder = $2', [MATCH_ID, ME]);
 
 export async function init() {
   await query(
@@ -50,9 +75,11 @@ export async function step() {
 
 function loop() {
   timer = setTimeout(async () => {
-    try { await step(); } catch (e) {
+    try {
+      if (await lead()) await step(); else await follow();
+    } catch (e) {
       console.error('simulator step failed:', e.message);
-      try { await resync(); } catch { /* retry next tick */ }
+      try { await follow(); } catch { /* retry next tick */ }
     }
     if (running) loop();
   }, intervalMs);
