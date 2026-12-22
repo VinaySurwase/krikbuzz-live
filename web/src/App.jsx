@@ -1,49 +1,49 @@
 import { useEffect, useState } from 'react';
+import { api, getToken, setToken } from './api.js';
+import { useMatch } from './useMatch.js';
+import Live from './Live.jsx';
+import Predict from './Predict.jsx';
+import Board from './Board.jsx';
+import AuthDialog from './AuthDialog.jsx';
+
+const TABS = [['live', 'Live'], ['predict', 'Predict'], ['board', 'Board']];
 
 export default function App() {
-  const [data, setData] = useState(null);
-  const [error, setError] = useState(null);
+  const m = useMatch('demo');
+  const [tab, setTab] = useState('live');
+  const [user, setUser] = useState(null);
+  const [authOpen, setAuthOpen] = useState(false);
 
   useEffect(() => {
-    let alive = true;
-    const load = async () => {
-      try {
-        const r = await fetch('/api/matches/demo');
-        if (!r.ok) throw new Error(`Server responded ${r.status}`);
-        const j = await r.json();
-        if (alive) { setData(j); setError(null); }
-      } catch (e) { if (alive) setError(e.message); }
-    };
-    load();
-    const t = setInterval(load, 2000);
-    return () => { alive = false; clearInterval(t); };
+    if (getToken()) api('/auth/me').then((r) => setUser(r.user)).catch(() => setToken(null));
   }, []);
 
-  const s = data?.score;
+  const pill = m.conn === 'live' ? `LIVE${m.latency != null ? ` · ${m.latency} ms` : ''}` : m.conn === 'reconnecting' ? 'Reconnecting…' : 'Connecting…';
+
   return (
-    <main>
-      <h1><span className="dot" aria-hidden="true" /> Krikbuzz Live</h1>
-      {error && <p role="alert" className="err">Can't reach the match right now ({error}). Retrying…</p>}
-      {!data && !error && <p>Loading match…</p>}
-      {data && !s && <p>Waiting for the first ball…</p>}
-      {s && (
-        <section aria-label="Scoreboard" className="card">
-          <p className="team">{s.battingTeam}</p>
-          <p className="score" aria-live="polite">{s.runs}/{s.wickets} <small>({s.overs} ov)</small></p>
-          <p>Run rate {s.runRate.toFixed(2)}{s.target ? ` · Target ${s.target}` : ''}</p>
-          {s.result && <p className="result">{s.result}</p>}
-        </section>
-      )}
-      {data?.balls?.length > 0 && (
-        <section aria-label="Ball by ball">
-          <h2>Ball by ball</h2>
-          <ol className="balls">
-            {[...data.balls].reverse().map((b) => (
-              <li key={b.seq}><b>{b.wicket ? 'W' : b.runs}</b> {b.commentary}</li>
-            ))}
-          </ol>
-        </section>
-      )}
-    </main>
+    <>
+      <header className="top">
+        <h1><span className="live-dot" aria-hidden="true" /> Krikbuzz Live</h1>
+        <span className={`pill ${m.conn === 'live' ? 'live' : 'warn'}`} role="status">{pill}</span>
+        {user
+          ? <button className="btn" onClick={() => { setToken(null); setUser(null); }} aria-label={`Sign out ${user.name}`}>{user.name.split(' ')[0]} ⏻</button>
+          : <button className="btn" onClick={() => setAuthOpen(true)}>Sign in</button>}
+      </header>
+
+      <main>
+        {m.error && <p role="alert" className="err">Can't reach the match right now ({m.error}). Retrying…</p>}
+        {tab === 'live' && <Live m={m} />}
+        {tab === 'predict' && <Predict m={m} user={user} onSignIn={() => setAuthOpen(true)} />}
+        {tab === 'board' && <Board m={m} user={user} />}
+      </main>
+
+      <nav className="nav" aria-label="Sections">
+        {TABS.map(([k, label]) => (
+          <button key={k} onClick={() => setTab(k)} aria-current={tab === k ? 'page' : undefined}>{label}</button>
+        ))}
+      </nav>
+
+      <AuthDialog open={authOpen} onClose={() => setAuthOpen(false)} onDone={(u) => { setUser(u); setAuthOpen(false); }} />
+    </>
   );
 }
