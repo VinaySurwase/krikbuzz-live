@@ -34,3 +34,9 @@ export async function seedAdmin() {
     [email.toLowerCase(), await hashPassword(pw)],
   );
 }
+
+// For read-only routes that work for anyone but know who is asking when a valid token is sent.
+export function optionalAuth(req, _res, next) {
+  try { req.user = readUser(req) ?? undefined; } catch { /* anonymous */ }
+  next();
+}

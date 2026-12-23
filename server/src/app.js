@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import matches from './routes/matches.js';
 import authRoutes from './routes/auth.js';
 import predictionRoutes from './routes/predictions.js';
+import chatRoutes from './routes/chat.js';
+import askRoutes from './routes/ask.js';
 
 export function createApp() {
   const app = express();
@@ -22,6 +24,8 @@ export function createApp() {
   app.use('/api/auth', authRoutes);
   app.use('/api/matches', matches);
   app.use('/api/matches', predictionRoutes);
+  app.use('/api/matches', chatRoutes);
+  app.use('/api/matches', askRoutes);
   app.use('/api', (_req, res) => res.status(404).json({ error: 'not_found' }));
 
   const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../web/dist');

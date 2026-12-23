@@ -136,3 +136,9 @@ export function attach(server) {
     wss.handleUpgrade(req, socket, head, (ws) => onConnection(ws, matchId, since));
   });
 }
+
+export const fanCount = (matchId) => rooms.get(matchId)?.size ?? 0;
+export function patchBall(matchId, seq, patch) {          // keeps the replay buffer in step with the DB
+  const b = rings.get(matchId)?.findLast((x) => x.seq === seq);
+  if (b) Object.assign(b, patch);
+}
