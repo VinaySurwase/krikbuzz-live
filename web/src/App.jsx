@@ -5,8 +5,10 @@ import Live from './Live.jsx';
 import Predict from './Predict.jsx';
 import Board from './Board.jsx';
 import AuthDialog from './AuthDialog.jsx';
+import Chat from './Chat.jsx';
+import Ask from './Ask.jsx';
 
-const TABS = [['live', 'Live'], ['predict', 'Predict'], ['board', 'Board']];
+const TABS = [['live', 'Live'], ['predict', 'Predict'], ['board', 'Board'], ['chat', 'Chat'], ['ask', 'Ask']];
 
 export default function App() {
   const m = useMatch('demo');
@@ -35,6 +37,8 @@ export default function App() {
         {tab === 'live' && <Live m={m} />}
         {tab === 'predict' && <Predict m={m} user={user} onSignIn={() => setAuthOpen(true)} />}
         {tab === 'board' && <Board m={m} user={user} />}
+        {tab === 'chat' && <Chat m={m} user={user} onSignIn={() => setAuthOpen(true)} />}
+        {tab === 'ask' && <Ask />}
       </main>
 
       <nav className="nav" aria-label="Sections">

@@ -16,6 +16,7 @@ export function useMatch(matchId = 'demo') {
   const [caught, setCaught] = useState(0);
   const [overDone, setOverDone] = useState(null);
   const [board, setBoard] = useState(null);
+  const [chat, setChat] = useState([]);
   const last = useRef(0);
   const ws = useRef(null);
   const timer = useRef(null);
@@ -26,8 +27,8 @@ export function useMatch(matchId = 'demo') {
 
   const load = useCallback(async () => {
     try {
-      const [m, b] = await Promise.all([api(`/matches/${matchId}`), api(`/matches/${matchId}/leaderboard`)]);
-      setScore(m.score); setBalls(m.balls); setBoard(b.leaderboard); setError(null);
+      const [m, b, c] = await Promise.all([api(`/matches/${matchId}`), api(`/matches/${matchId}/leaderboard`), api(`/matches/${matchId}/chat`)]);
+      setScore(m.score); setBalls(m.balls); setBoard(b.leaderboard); setChat(c.messages); setError(null);
       last.current = m.latestSeq;
     } catch (e) { setError(e.message); }
   }, [matchId]);
@@ -51,6 +52,8 @@ export function useMatch(matchId = 'demo') {
       }
     } else if (m.type === 'leaderboard') setBoard(m.top);
     else if (m.type === 'over_complete') setOverDone(m);
+    else if (m.type === 'commentary') setBalls((b) => b.map((x) => (x.seq === m.seq ? { ...x, commentary: m.text, commentarySource: m.source } : x)));
+    else if (m.type === 'chat') setChat((c) => (c.some((x) => x.id === m.message.id) ? c : [...c.slice(-99), m.message]));
   }, [load]);
 
   const connect = useCallback(() => {
@@ -93,5 +96,5 @@ export function useMatch(matchId = 'demo') {
     setTimeout(() => { paused.current = false; attempt.current = 0; connect(); }, ms);
   }, [connect]);
 
-  return { score, balls, conn, error, latency, caught, overDone, board, openOver: nextOpenOver(score), dropConnection };
+  return { score, balls, conn, error, latency, caught, overDone, board, chat, openOver: nextOpenOver(score), dropConnection };
 }

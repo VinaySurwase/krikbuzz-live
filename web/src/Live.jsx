@@ -33,7 +33,7 @@ export default function Live({ m }) {
       {balls.length === 0
         ? <p className="mut">No balls yet.</p>
         : <ol className="feed">{[...balls].reverse().slice(0, 30).map((b) => (
-            <li key={b.seq}><span className={`chip ${kind(b)}`} aria-hidden="true">{label(b)}</span> {b.commentary}</li>
+            <li key={b.seq}><span className={`chip ${kind(b)}`} aria-hidden="true">{label(b)}</span> {b.commentary}{b.commentarySource === 'ai' && <span className="tag" title="Written by AI from the ball data">AI</span>}</li>
           ))}</ol>}
 
       <button className="btn" onClick={() => dropConnection(8000)}>Simulate network drop (8 s)</button>
