@@ -2,6 +2,14 @@ import 'dotenv/config';
 import WebSocket from 'ws';
 
 const B = process.argv[2] || 'http://localhost:3000';
+const wsBase = B.replace(/^http/, 'ws');
+const sawAiP = new Promise((resolve) => {          // listen for the whole run, not only at the end
+  const ws = new WebSocket(`${wsBase}/ws?matchId=demo`);
+  const done = (v) => { ws.terminate(); resolve(v); };
+  setTimeout(() => done(false), 90_000);
+  ws.on('message', (raw) => { const m = JSON.parse(raw); if (m.type === 'commentary' && m.source === 'ai') done(m.text); });
+  ws.on('error', () => done(false));
+});
 const call = async (path, { method = 'GET', token, body } = {}) => {
   const res = await fetch(B + path, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
   return { status: res.status, data: await res.json().catch(() => ({})) };
@@ -33,15 +41,8 @@ check('refuses an unknown player', (await ask('How many runs did Tendulkar score
 check('refuses off-topic', (await ask('What is the capital of France?')).data.source === 'refusal');
 
 // AI commentary: needs at least one fan connected and a working key.
-const wsBase = B.replace(/^http/, 'ws');
-const sawAi = await new Promise((resolve) => {
-  const ws = new WebSocket(`${wsBase}/ws?matchId=demo`);
-  const done = (v) => { ws.terminate(); resolve(v); };
-  setTimeout(() => done(false), 25_000);
-  ws.on('message', (raw) => { const m = JSON.parse(raw); if (m.type === 'commentary' && m.source === 'ai') done(m.text); });
-  ws.on('error', () => done(false));
-});
-check('AI commentary arrives within 25 s', !!sawAi, sawAi ? `-> ${sawAi}` : '(is a GROQ/GEMINI key set?)');
+const sawAi = await sawAiP;
+check('AI commentary arrives (within 90 s)', !!sawAi, sawAi ? `-> ${sawAi}` : '(see /api/status for provider state)');
 
 console.log(failed ? `\n${failed} FAILED` : '\nALL PASSED');
 process.exit(failed ? 1 : 0);

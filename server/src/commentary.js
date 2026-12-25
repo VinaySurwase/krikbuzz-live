@@ -6,18 +6,30 @@ import { verifyNumbers } from './ai/verify.js';
 import { hit } from './ratelimit.js';
 
 const MAX_QUEUE = 4;                // never build a backlog: drop the oldest
-const PER_MINUTE = 24;              // keeps free-tier quota for chat moderation and Ask
+const PER_MINUTE = 8;              // small free quotas: keep most of it for chat moderation and Ask
 const queue = [];
 let busy = false;
 let lastLog = 0;
 
-const SYSTEM = `You are a cricket commentator. Write ONE short commentary line (max 20 words) about the single delivery described in the JSON.
-Use ONLY the facts in the JSON. Do not invent players, numbers, records, milestones or statistics. Do not mention any number that is not in the JSON.
+export const SYSTEM = `You are a cricket commentator. Write ONE short commentary line (max 20 words) about the single delivery described in the JSON.
+Use ONLY the facts in the JSON. Do not invent players, numbers, records, milestones or statistics.
+Never say which over it is, and never use words like first, second, third or last. Do not mention any number that is not in the JSON.
+Say "four" or "six" only if runsOffBat is 4 or 6. Mention a wicket only if wicket is true.
 Return only the line, with no quotes.`;
 
-const BANNED = /\b(century|fifty|hat-?trick|record|milestone|career|ever|best|worst|first time)\b/i;
+export const BANNED = /\b(century|fifty|hat-?trick|record|milestone|career|ever|best|worst|first|second|third|fourth|fifth|opening|final|last)\b/i;
 
-const factsOf = (m) => ({
+// The line must agree with the ball: no boundary, wicket or extra that the data doesn't contain.
+function consistent(line, m) {
+  if (/\bsix(es)?\b/i.test(line) && m.runsBat !== 6) return false;
+  if (/\bfours?\b/i.test(line) && m.runsBat !== 4) return false;
+  if (/\b(wicket|bowled|caught|lbw|stumped|dismiss\w*)\b/i.test(line) && !m.wicket) return false;
+  if (/\bwide\b/i.test(line) && m.extraType !== 'wide') return false;
+  if (/\bno-?ball\b/i.test(line) && m.extraType !== 'noball') return false;
+  return true;
+}
+
+export const factsOf = (m) => ({
   over: `${m.over}.${m.ball}`, bowler: m.bowler, batter: m.batter, runsOffBat: m.runsBat,
   extra: m.extraType, extraRuns: m.extraRuns, wicket: m.wicket, dismissal: m.dismissal,
   score: `${m.score.runs}/${m.score.wickets}`, overs: m.score.overs,
@@ -27,7 +39,7 @@ async function one(m) {
   const facts = factsOf(m);
   const { text, provider } = await llm.complete({ system: SYSTEM, user: JSON.stringify(facts), maxTokens: 60, timeoutMs: 4000 });
   const line = text.split('\n')[0].replace(/^["'\s]+|["'\s]+$/g, '').slice(0, 180);
-  if (!line || BANNED.test(line) || !verifyNumbers(line, facts).ok) return;      // keep the template line
+  if (!line || BANNED.test(line) || !consistent(line, m) || !verifyNumbers(line, facts).ok) return;   // keep the template line
   const full = `${m.over}.${m.ball} ${line}`;
   await query('update balls set commentary = $1, commentary_source = $2 where match_id = $3 and seq = $4', [full, 'ai', m.matchId, m.seq]);
   hub.patchBall(m.matchId, m.seq, { commentary: full, commentarySource: 'ai' });
@@ -46,9 +58,13 @@ async function pump() {
 }
 
 export function startCommentary() {
+  if (process.env.AI_COMMENTARY === 'off') return;           // use this for load tests and local work
   bus.on('ball', (m) => {
-    // Only spend quota while someone is watching, and stay under our per-minute budget.
-    if (hub.fanCount(m.matchId) === 0 || !llm.enabled() || !hit('llm:commentary', PER_MINUTE, 60_000)) return;
+    if (hub.fanCount(m.matchId) === 0 || !llm.enabled()) return;
+    const left = llm.remaining();
+    if (left < 0.4) return;                                   // keep 40% of the day's quota for chat moderation and Ask
+    if (left < 0.75 && !(m.wicket || m.runsBat >= 4)) return; // quota getting low: wickets, fours and sixes only
+    if (!hit('llm:commentary', PER_MINUTE, 60_000)) return;
     queue.push(m);
     if (queue.length > MAX_QUEUE) queue.shift();
     pump();
