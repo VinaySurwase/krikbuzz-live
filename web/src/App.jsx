@@ -34,6 +34,7 @@ export default function App() {
 
       <main>
         {m.error && <p role="alert" className="err">Can't reach the match right now ({m.error}). Retrying…</p>}
+        {m.conn !== 'live' && m.score && <p className="mut" role="status">Not connected: showing the last saved score.</p>}
         {tab === 'live' && <Live m={m} />}
         {tab === 'predict' && <Predict m={m} user={user} onSignIn={() => setAuthOpen(true)} />}
         {tab === 'board' && <Board m={m} user={user} />}

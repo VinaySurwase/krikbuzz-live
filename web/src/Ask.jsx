@@ -17,11 +17,23 @@ export default function Ask() {
     finally { setBusy(false); }
   };
 
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const [listening, setListening] = useState(false);
+  const listen = () => {
+    const rec = new Speech();
+    rec.lang = 'en-IN';
+    rec.onresult = (e) => { const said = e.results[0][0].transcript; setQ(said); go(said); };
+    rec.onerror = () => setErr("Couldn't hear that. Check microphone permission and try again.");
+    rec.onend = () => setListening(false);
+    setErr(null); setListening(true); rec.start();
+  };
+
   return (
     <>
       <h2>Ask the match</h2>
       <form className="composer" onSubmit={(e) => { e.preventDefault(); go(q); }}>
         <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} placeholder="Ask about this match…" aria-label="Your question" />
+        {Speech && <button type="button" className="btn" onClick={listen} disabled={listening || busy} aria-label="Ask by voice">{listening ? '…' : '🎤'}</button>}
         <button className="btn primary" disabled={busy}>{busy ? '…' : 'Ask'}</button>
       </form>
       <div className="ideas">{IDEAS.map((i) => <button key={i} className="btn" onClick={() => { setQ(i); go(i); }}>{i}</button>)}</div>

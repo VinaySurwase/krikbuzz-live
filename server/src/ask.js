@@ -169,7 +169,7 @@ export async function answerQuestion(matchId, question) {
   if (llm.enabled()) {
     try {
       const { text, provider } = await llm.complete({ system: PHRASE, user: JSON.stringify({ question, facts: result.facts }), maxTokens: 120, timeoutMs: 4000 });
-      const answer = text.trim();
+      const answer = text.replace(/\*\*/g, '').trim();
       if (answer && verifyNumbers(answer, result.facts).ok) return { ...base, answer, source: 'ai', provider };
     } catch { /* fall back to the deterministic sentence */ }
   }

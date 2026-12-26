@@ -24,6 +24,7 @@ export function useMatch(matchId = 'demo') {
   const paused = useRef(false);
   const stopped = useRef(false);
   const replayed = useRef(0);
+  const connectRef = useRef(null);
 
   const load = useCallback(async () => {
     try {
@@ -67,13 +68,17 @@ export function useMatch(matchId = 'demo') {
     sock.onclose = () => {
       if (stopped.current || paused.current || ws.current !== sock) return;
       setConn('reconnecting');
-      timer.current = setTimeout(connect, Math.min(500 * 2 ** attempt.current++, 8000));
+      timer.current = setTimeout(() => connectRef.current(), Math.min(500 * 2 ** attempt.current++, 8000));
     };
   }, [matchId, onMsg]);
+
+  useEffect(() => { connectRef.current = connect; }, [connect]);
 
   useEffect(() => {
     stopped.current = false;
     let alive = true;
+    // load() only sets state after its requests resolve
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load().then(() => { if (alive) connect(); });
     const wake = () => {
       const dead = !ws.current || ws.current.readyState > 1;

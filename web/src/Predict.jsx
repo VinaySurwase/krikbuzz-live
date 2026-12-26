@@ -5,14 +5,14 @@ const BUCKETS = ['0-5', '6-10', '11+'];
 
 export default function Predict({ m, user, onSignIn }) {
   const { openOver, score, overDone } = m;
-  const [mine, setMine] = useState([]);
+  const [fetched, setMine] = useState([]);
+  const mine = user ? fetched : [];   // hide picks after sign-out
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
 
   const loadMine = () => api('/matches/demo/predictions/me').then((r) => setMine(r.predictions)).catch(() => {});
   useEffect(() => {
     if (user) api('/matches/demo/predictions/me').then((r) => setMine(r.predictions)).catch(() => {});
-    else setMine([]);
   }, [user, overDone]);
 
   const existing = openOver && score && mine.find((p) => p.game === score.game && p.innings === openOver.innings && p.over === openOver.over);
