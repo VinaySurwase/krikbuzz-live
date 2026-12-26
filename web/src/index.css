@@ -137,3 +137,9 @@ dialog label.check { display:flex; align-items:center; gap:8px; }
 /* space below the chat box, signed in or out */
 .chat { margin-bottom:12px; }
 .chat + .btn { width:100%; }
+
+/* admin panel */
+.card.admin { padding:14px 18px; border-color:var(--amber); }
+.admin-row { display:flex; flex-wrap:wrap; gap:8px; }
+.admin-row .btn { flex:1; }
+.btn.danger { background:var(--red); border-color:var(--red); color:var(--ink); }
