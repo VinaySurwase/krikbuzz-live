@@ -36,13 +36,13 @@ export const factsOf = (m) => ({
   score: `${m.score.runs}/${m.score.wickets}`, overs: m.score.overs,
 });
 
-const BATCH = 5;
+const BATCH = 10;
 const clean = (t) => t.replace(/^["'\s]+|["'\s]+$/g, '').slice(0, 180);
 
 async function run(batch) {
   const system = `${SYSTEM}\nYou will get a JSON array of deliveries. Apply these rules to each one separately. Return exactly one output line per delivery, formatted id|commentary.`;
   const user = JSON.stringify(batch.map((m, i) => ({ id: i + 1, ...factsOf(m) })));
-  const { text, provider } = await llm.complete({ system, user, maxTokens: 400, timeoutMs: 8000 });
+  const { text, provider } = await llm.complete({ system, user, maxTokens: 700, timeoutMs: 8000 });
   let kept = 0;
   for (const row of text.split('\n')) {
     const found = row.match(/^\s*(\d+)\s*\|\s*(.+)$/);
