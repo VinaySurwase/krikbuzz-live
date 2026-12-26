@@ -4,6 +4,7 @@ export default function Board({ m, user }) {
   return (
     <>
       <h2>Leaderboard</h2>
+      <p className="mut">10 points for the right range, 3 for the next one. Updates after every over.</p>
       <ol className="board">
         {m.board.map((r) => (
           <li key={r.userId} className={user?.id === r.userId ? 'me' : ''}>

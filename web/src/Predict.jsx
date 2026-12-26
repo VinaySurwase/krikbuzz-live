@@ -51,7 +51,10 @@ export default function Predict({ m, user, onSignIn }) {
       {!user ? <p className="mut">Sign in to see your predictions.</p>
         : mine.length === 0 ? <p className="mut">No predictions yet. Pick a range above.</p>
         : <ul className="plain">{mine.map((p, i) => (
-            <li key={i}>Over {p.over + 1} · {p.bucket} → {p.points == null ? 'pending' : `+${p.points} pts`}</li>
+            <li key={i}>
+              <span>Over {p.over + 1} · <b>{p.bucket}</b> runs</span>
+              <span className={`pts-tag${p.points > 0 ? ' won' : ''}`}>{p.points == null ? 'Pending' : `+${p.points} pts`}</span>
+            </li>
           ))}</ul>}
     </>
   );

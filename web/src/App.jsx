@@ -7,6 +7,7 @@ import Board from './Board.jsx';
 import AuthDialog from './AuthDialog.jsx';
 import Chat from './Chat.jsx';
 import Ask from './Ask.jsx';
+import Icon from './Icon.jsx';
 
 const TABS = [['live', 'Live'], ['predict', 'Predict'], ['board', 'Board'], ['chat', 'Chat'], ['ask', 'Ask']];
 
@@ -28,7 +29,7 @@ export default function App() {
         <h1><span className="live-dot" aria-hidden="true" /> Krikbuzz Live</h1>
         <span className={`pill ${m.conn === 'live' ? 'live' : 'warn'}`} role="status">{pill}</span>
         {user
-          ? <button className="btn" onClick={() => { setToken(null); setUser(null); }} aria-label={`Sign out ${user.name}`}>{user.name.split(' ')[0]} ⏻</button>
+          ? <button className="btn" onClick={() => { setToken(null); setUser(null); }} aria-label={`Sign out ${user.name}`}>{user.name.split(' ')[0]} <Icon name="power" /></button>
           : <button className="btn" onClick={() => setAuthOpen(true)}>Sign in</button>}
       </header>
 
@@ -44,7 +45,7 @@ export default function App() {
 
       <nav className="nav" aria-label="Sections">
         {TABS.map(([k, label]) => (
-          <button key={k} onClick={() => setTab(k)} aria-current={tab === k ? 'page' : undefined}>{label}</button>
+          <button key={k} onClick={() => setTab(k)} aria-current={tab === k ? 'page' : undefined}><Icon name={k} />{label}</button>
         ))}
       </nav>
 
