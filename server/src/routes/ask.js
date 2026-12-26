@@ -4,6 +4,7 @@ import { optionalAuth } from '../auth.js';
 import { hit } from '../ratelimit.js';
 import { matchExists, wrap } from '../util.js';
 import { answerQuestion } from '../ask.js';
+import { getSummary } from '../summary.js';
 
 const r = Router();
 const body = z.object({ question: z.string().trim().min(3).max(300) });
@@ -15,5 +16,7 @@ r.post('/:id/ask', optionalAuth, wrap(async (req, res) => {
   if (!hit(`ask:${req.user?.id ?? req.ip}`, 10, 60_000)) return res.status(429).json({ error: 'rate_limited', message: 'Too many questions. Try again in a minute.' });
   res.json(await answerQuestion(req.params.id, p.data.question));
 }));
+
+r.get('/:id/summary', (req, res) => res.json({ summary: getSummary(req.params.id) }));
 
 export default r;

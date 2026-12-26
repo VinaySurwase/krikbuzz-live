@@ -22,6 +22,14 @@ export default function Live({ m }) {
         {s.result && <p className="result">{s.result}</p>}
       </section>
 
+      {m.summary && (
+        <section className="card" aria-label="Innings summary" aria-live="polite">
+          <h2>Innings {m.summary.innings} summary {m.summary.source === 'ai' && <span className="tag">AI</span>}</h2>
+          <p>{m.summary.headline}</p>
+          <ul>{m.summary.highlights.map((h) => <li key={h}>{h}</li>)}</ul>
+        </section>
+      )}
+
       {caught > 0 && <p className="ok" role="status">Caught up {caught} ball{caught > 1 ? 's' : ''} you missed.</p>}
 
       <h2>This over</h2>

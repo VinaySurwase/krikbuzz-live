@@ -1,5 +1,6 @@
 import { query } from './db.js';
 import { bus } from './bus.js';
+import { startSummary } from './summary.js';
 import * as hub from './hub.js';
 import * as llm from './llm.js';
 import { verifyNumbers } from './ai/verify.js';
@@ -70,6 +71,7 @@ async function pump() {
 }
 
 export function startCommentary() {
+  startSummary();
   if (process.env.AI_COMMENTARY === 'off') return;
   const pending = new Map();
   bus.on('ball', (m) => {
