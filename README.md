@@ -52,3 +52,31 @@ On the live deployment, a 50-client load test showed no missing, duplicated or o
 - There is no Redis pub/sub. To scale out, balls, chat and leaderboard events would be published to all instances through it.
 - Rate limits, LLM quota counters and the latest innings summary are held in memory and reset on restart.
 - Free-tier LLM quotas mean some balls keep their template line.
+
+## Test logins
+| Role | Email | Password |
+|---|---|---|
+| Fan | FILL_IN | FILL_IN |
+| Admin | FILL_IN | FILL_IN (demo-only password) |
+
+## Feature status
+| Requirement | Status |
+|---|---|
+| Auth and roles, live feed, realtime replay | Done |
+| Predictions and leaderboard | Done |
+| Fan chat with rate limit and moderation | Done |
+| Ask the match | Done |
+| AI commentary | Partial: every ball has a line; AI-written lines need connected fans and free LLM quota, otherwise a template line is shown |
+| AI innings summary (G2) | Done |
+| Offline scorecard (PWA), voice Ask | Done (voice needs browser speech recognition) |
+| Redis scale-out (G1), push notifications | Not built |
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the diagram, data model and trade-offs.
+
+## AI usage log
+I used AI tools, mainly Claude, throughout this project:
+- Planning the stack and the build order.
+- Writing and debugging code, including batched commentary, the innings summary, voice input, the PWA, the UI redesign and the contract test.
+- Drafting the README and ARCHITECTURE.md.
+
+I checked changes with unit tests, lint, the role, AI and load-test scripts, and manual testing in the browser.
