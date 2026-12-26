@@ -29,7 +29,15 @@ export default function App() {
         <h1><span className="live-dot" aria-hidden="true" /> Krikbuzz Live</h1>
         <span className={`pill ${m.conn === 'live' ? 'live' : 'warn'}`} role="status">{pill}</span>
         {user
-          ? <button className="btn" onClick={() => { setToken(null); setUser(null); }} aria-label={`Sign out ${user.name}`}>{user.name.split(' ')[0]} <Icon name="power" /></button>
+          ? <>
+              <button className="avatar" popoverTarget="account" aria-label={`Account menu for ${user.name}`}>{user.name[0].toUpperCase()}</button>
+              <div id="account" popover="auto" className="account">
+                <b>{user.name}</b>
+                {user.email && <p className="mut">{user.email}</p>}
+                {user.role && <span className="role">{user.role}</span>}
+                <button className="btn wide" onClick={() => { setToken(null); setUser(null); }}><Icon name="power" /> Sign out</button>
+              </div>
+            </>
           : <button className="btn" onClick={() => setAuthOpen(true)}>Sign in</button>}
       </header>
 
