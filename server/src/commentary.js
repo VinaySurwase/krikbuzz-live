@@ -35,15 +35,27 @@ export const factsOf = (m) => ({
   score: `${m.score.runs}/${m.score.wickets}`, overs: m.score.overs,
 });
 
-async function one(m) {
-  const facts = factsOf(m);
-  const { text, provider } = await llm.complete({ system: SYSTEM, user: JSON.stringify(facts), maxTokens: 60, timeoutMs: 4000 });
-  const line = text.split('\n')[0].replace(/^["'\s]+|["'\s]+$/g, '').slice(0, 180);
-  if (!line || BANNED.test(line) || !consistent(line, m) || !verifyNumbers(line, facts).ok) return;   // keep the template line
-  const full = `${m.over}.${m.ball} ${line}`;
-  await query('update balls set commentary = $1, commentary_source = $2 where match_id = $3 and seq = $4', [full, 'ai', m.matchId, m.seq]);
-  hub.patchBall(m.matchId, m.seq, { commentary: full, commentarySource: 'ai' });
-  hub.broadcast(m.matchId, { type: 'commentary', seq: m.seq, text: full, source: 'ai', provider });
+const BATCH = 5;
+const clean = (t) => t.replace(/^["'\s]+|["'\s]+$/g, '').slice(0, 180);
+
+async function run(batch) {
+  const system = `${SYSTEM}\nYou will get a JSON array of deliveries. Apply these rules to each one separately. Return exactly one output line per delivery, formatted id|commentary.`;
+  const user = JSON.stringify(batch.map((m, i) => ({ id: i + 1, ...factsOf(m) })));
+  const { text, provider } = await llm.complete({ system, user, maxTokens: 400, timeoutMs: 8000 });
+  let kept = 0;
+  for (const row of text.split('\n')) {
+    const found = row.match(/^\s*(\d+)\s*\|\s*(.+)$/);
+    const m = found && batch[Number(found[1]) - 1];
+    if (!m) continue;
+    const line = clean(found[2]);
+    if (!line || BANNED.test(line) || !consistent(line, m) || !verifyNumbers(line, factsOf(m)).ok) continue;
+    const full = `${m.over}.${m.ball} ${line}`;
+    await query('update balls set commentary = $1, commentary_source = $2 where match_id = $3 and seq = $4', [full, 'ai', m.matchId, m.seq]);
+    hub.patchBall(m.matchId, m.seq, { commentary: full, commentarySource: 'ai' });
+    hub.broadcast(m.matchId, { type: 'commentary', seq: m.seq, text: full, source: 'ai', provider });
+    kept++;
+  }
+  console.log(`commentary: ${kept}/${batch.length} via ${provider}`);
 }
 
 async function pump() {
@@ -51,21 +63,24 @@ async function pump() {
   busy = true;
   try {
     while (queue.length) {
-      try { await one(queue.shift()); }
+      try { await run(queue.shift()); }
       catch (e) { if (Date.now() - lastLog > 60_000) { lastLog = Date.now(); console.warn('commentary skipped:', e.message); } }
     }
   } finally { busy = false; }
 }
 
 export function startCommentary() {
-  if (process.env.AI_COMMENTARY === 'off') return;           // use this for load tests and local work
+  if (process.env.AI_COMMENTARY === 'off') return;
+  const pending = new Map();
   bus.on('ball', (m) => {
-    if (hub.fanCount(m.matchId) === 0 || !llm.enabled()) return;
-    const left = llm.remaining();
-    if (left < 0.4) return;                                   // keep 40% of the day's quota for chat moderation and Ask
-    if (left < 0.75 && !(m.wicket || m.runsBat >= 4)) return; // quota getting low: wickets, fours and sixes only
+    if (hub.fanCount(m.matchId) === 0 || !llm.enabled() || llm.remaining() < 0.4) return;
+    const batch = pending.get(m.matchId) ?? [];
+    batch.push(m);
+    pending.set(m.matchId, batch);
+    if (batch.length < BATCH) return;
+    pending.delete(m.matchId);
     if (!hit('llm:commentary', PER_MINUTE, 60_000)) return;
-    queue.push(m);
+    queue.push(batch);
     if (queue.length > MAX_QUEUE) queue.shift();
     pump();
   });
