@@ -46,7 +46,7 @@ Reply with JSON only: {"headline":"one sentence","highlights":["sentence","sente
 async function summarise(m) {
   const facts = await factsFor(m);
   publish(m, build(facts), 'template');
-  if (hub.fanCount(m.matchId) === 0 || !llm.enabled() || llm.remaining() < 0.2) return;
+  if (process.env.AI_COMMENTARY === 'off' || hub.fanCount(m.matchId) === 0 || !llm.enabled() || llm.remaining() < 0.2) return;
   const { text } = await llm.complete({ system: SYSTEM, user: JSON.stringify(facts), json: true, maxTokens: 250, timeoutMs: 8000 });
   const out = JSON.parse(text.match(/\{[\s\S]*\}/)?.[0] ?? '{}');
   if (typeof out.headline !== 'string' || !Array.isArray(out.highlights) || out.highlights.length !== 3) return;

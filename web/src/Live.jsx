@@ -74,7 +74,7 @@ export default function Live({ m }) {
             ))}</ol>
           </section>
         ))}
-        <button className="link" onClick={() => dropConnection(8000)}>Demo: simulate a network drop (8 s)</button>
+        <button className="btn ghost" onClick={() => dropConnection(8000)}>Test reconnect: go offline for 8 s</button>
       </div>
     </div>
   );

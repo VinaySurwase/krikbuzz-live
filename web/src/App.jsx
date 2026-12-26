@@ -27,7 +27,8 @@ export default function App() {
     <>
       <header className="top">
         <h1><span className="live-dot" aria-hidden="true" /> Krikbuzz Live</h1>
-        <span className={`pill ${m.conn === 'live' ? 'live' : 'warn'}`} role="status">{pill}</span>
+        <span className={`pill ${m.conn === 'live' ? 'live' : 'warn'}`} >{pill}</span>
+        <span className="sr-only" role="status">{m.conn === 'live' ? 'Connected' : 'Reconnecting'}</span>
         {user
           ? <>
               <button className="avatar" popoverTarget="account" aria-label={`Account menu for ${user.name}`}>{user.name[0].toUpperCase()}</button>
