@@ -40,7 +40,7 @@ export async function scoreOver({ matchId, game, innings, over }) {
 // An over is complete when its 6th legal ball is stored. Scoring never blocks the next ball.
 export function startScoring() {
   bus.on('ball', (m) => {
-    if (m.legal && m.score.legalBalls % 6 === 0) {
+    if ((m.legal && m.score.legalBalls % 6 === 0) || m.score.inningsOver) {
       scoreOver({ matchId: m.matchId, game: m.game, innings: m.innings, over: m.over })
         .catch((e) => console.error('scoring failed:', e.message));
     }
