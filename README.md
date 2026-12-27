@@ -56,8 +56,8 @@ On the live deployment, a 50-client load test showed no missing, duplicated or o
 ## Test logins
 | Role | Email | Password |
 |---|---|---|
-| Fan | FILL_IN | FILL_IN |
-| Admin | FILL_IN | FILL_IN (demo-only password) |
+| Fan | tester@krikbuzz.test | 12345678 |
+| Admin | admin@krikbuzz.test | 12345678 |
 
 ## Feature status
 | Requirement | Status |
